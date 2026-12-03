@@ -1,4 +1,4 @@
-// The lexicon: a real English word list (data/words.txt, ~7,300 common words,
+// The lexicon: a real English word list (data/words.json, ~7,300 common words,
 // 3-8 letters), loaded at boot, plus letter values and the letter bag.
 import { shuffle } from './rng.js';
 
@@ -16,7 +16,7 @@ const BAG_COUNTS = {
   W: 2, X: 1, Y: 2, Z: 1,
 };
 
-/** A small built-in fallback, used only if data/words.txt cannot be fetched. */
+/** A small built-in fallback, used only if data/words.json cannot be fetched. */
 export const FALLBACK_WORDS = [
   'the', 'and', 'for', 'that', 'this', 'with', 'you', 'not', 'are', 'from',
   'forge', 'sword', 'blade', 'hammer', 'anvil', 'flame', 'ember', 'steel',
@@ -36,11 +36,13 @@ export const FALLBACK_WORDS = [
  */
 export async function loadDictionary() {
   try {
-    const response = await fetch('data/words.txt');
-    if (!response.ok) throw new Error(`words.txt: HTTP ${response.status}`);
-    const text = await response.text();
-    const list = text.split('\n').map((w) => w.trim().toLowerCase()).filter((w) => /^[a-z]{3,8}$/.test(w));
-    if (list.length < 100) throw new Error('words.txt too short');
+    const response = await fetch('data/words.json');
+    if (!response.ok) throw new Error(`words.json: HTTP ${response.status}`);
+    const list = await response.json();
+    if (!Array.isArray(list) || list.some((w) => typeof w !== 'string' || !/^[a-z]{3,8}$/.test(w))) {
+      throw new Error('words.json invalid');
+    }
+    if (list.length < 100) throw new Error('words.json too short');
     return { set: new Set(list), list, loaded: true };
   } catch (err) {
     return { set: new Set(FALLBACK_WORDS), list: FALLBACK_WORDS.slice(), loaded: false };
